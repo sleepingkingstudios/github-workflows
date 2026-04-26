@@ -1,0 +1,66 @@
+name: Deploy Jekyll site to Pages
+
+on:
+  workflow_call:
+    inputs:
+      deploy-branch:
+        description: 'The main branch for the application'
+        default: 'main'
+        required: false
+        type: string
+      ruby-version:
+        description: 'The Ruby version used to build the pages'
+        required: true
+        type: string
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Report Configuration And Environment
+        run: |
+          echo "ruby-version: ${{ inputs.ruby-version }}"
+          echo "deploy-branch: ${{ inputs.deploy-branch }}"
+          echo "current ref: ${{ github.ref }}"
+
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ inputs.ruby-version }}
+          bundler-cache: true # runs 'bundle install' and caches installed gems automatically
+
+      - name: Setup Pages
+        id: pages
+        uses: actions/configure-pages@v6
+
+      - name: Build with Jekyll
+        # Outputs to the './_site' directory by default
+        run: bundle exec jekyll build --baseurl "${{ steps.pages.outputs.base_path }}"
+        env:
+          JEKYLL_ENV: production
+
+      - name: Upload artifact
+        # Automatically uploads an artifact from the './_site' directory by default
+        uses: actions/upload-pages-artifact@v5
+
+        if: ${{ github.ref == format('refs/heads/{0}', inputs.deploy-branch) }}
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    runs-on: ubuntu-latest
+
+    needs: build
+
+    if: ${{ github.ref == format('refs/heads/{0}', inputs.deploy-branch) }}
+
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
