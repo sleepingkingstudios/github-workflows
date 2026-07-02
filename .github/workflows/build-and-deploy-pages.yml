@@ -8,6 +8,16 @@ on:
         default: 'main'
         required: false
         type: string
+      jekyll-destination:
+        description: 'The directory the Jekyll site is built to'
+        default: '_site'
+        required: false
+        type: string
+      jekyll-source:
+        description: 'The source directory for the Jekyll application'
+        default: '.'
+        required: false
+        type: string
       ruby-version:
         description: 'The Ruby version used to build the pages'
         required: true
@@ -18,12 +28,6 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Report Configuration And Environment
-        run: |
-          echo "ruby-version: ${{ inputs.ruby-version }}"
-          echo "deploy-branch: ${{ inputs.deploy-branch }}"
-          echo "current ref: ${{ github.ref }}"
-
       - name: Checkout
         uses: actions/checkout@v6
 
@@ -39,13 +43,15 @@ jobs:
 
       - name: Build with Jekyll
         # Outputs to the './_site' directory by default
-        run: bundle exec jekyll build --baseurl "${{ steps.pages.outputs.base_path }}"
+        run: bundle exec jekyll build --baseurl "${{ steps.pages.outputs.base_path }}" --source="${{ inputs.jekyll-source }}" --destination="${{ inputs.jekyll-destination }}"
         env:
           JEKYLL_ENV: production
 
       - name: Upload artifact
         # Automatically uploads an artifact from the './_site' directory by default
         uses: actions/upload-pages-artifact@v5
+        with:
+          path: "${{ inputs.jekyll-destination }}"
 
         if: ${{ github.ref == format('refs/heads/{0}', inputs.deploy-branch) }}
 
